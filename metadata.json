@@ -1,0 +1,9 @@
+{
+  "uuid": "custom-sysmon@local.dev",
+  "name": "DevDeck",
+  "description": "Control local development servers (Apache, MySQL, PostgreSQL, Docker, Redis, etc.) with Start, Pause, Stop, live monochrome top bar icons, and Left/Center/Right positioning",
+  "settings-schema": "org.gnome.shell.extensions.custom-sysmon",
+  "shell-version": ["45", "46", "47"],
+  "version": 2,
+  "version-name": "1.0.0"
+}

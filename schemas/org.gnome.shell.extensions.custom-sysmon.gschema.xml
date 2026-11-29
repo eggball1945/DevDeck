@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="custom-sysmon@local.dev">
+  <schema id="org.gnome.shell.extensions.custom-sysmon" path="/org/gnome/shell/extensions/custom-sysmon/">
+    <key name="panel-position" type="s">
+      <choices>
+        <choice value="left"/>
+        <choice value="center"/>
+        <choice value="right"/>
+      </choices>
+      <default>'right'</default>
+      <summary>Top bar position</summary>
+      <description>Position of the extension indicator in the GNOME top bar: left, center, or right.</description>
+    </key>
+
+    <key name="panel-index" type="i">
+      <range min="0" max="20"/>
+      <default>0</default>
+      <summary>Top bar order index</summary>
+      <description>Index position inside the selected panel box.</description>
+    </key>
+
+    <key name="topbar-display-mode" type="s">
+      <choices>
+        <choice value="icons"/>
+        <choice value="icons-count"/>
+        <choice value="icons-names"/>
+      </choices>
+      <default>'icons'</default>
+      <summary>Top bar display mode</summary>
+      <description>How running services are displayed in the top bar.</description>
+    </key>
+
+    <key name="show-paused-in-topbar" type="b">
+      <default>true</default>
+      <summary>Show paused services in top bar</summary>
+      <description>Display icons of paused services (tinted amber) alongside running services in the top bar.</description>
+    </key>
+
+    <key name="hide-uninstalled" type="b">
+      <default>true</default>
+      <summary>Hide uninstalled services</summary>
+      <description>Hide configured systemd services that are not installed on the system from the dropdown menu.</description>
+    </key>
+
+    <key name="show-sysmon-footer" type="b">
+      <default>true</default>
+      <summary>Show compact CPU and RAM in dropdown</summary>
+      <description>Show a compact CPU and RAM status line at the bottom of the dropdown menu.</description>
+    </key>
+
+    <key name="refresh-interval" type="i">
+      <range min="2" max="60"/>
+      <default>3</default>
+      <summary>Refresh interval in seconds</summary>
+      <description>How often to poll service statuses.</description>
+    </key>
+
+    <key name="services-json" type="s">
+      <default>''</default>
+      <summary>Configured local dev services</summary>
+      <description>JSON array of development server definitions. Empty uses built-in defaults.</description>
+    </key>
+  </schema>
+</schemalist>

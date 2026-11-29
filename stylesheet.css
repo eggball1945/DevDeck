@@ -1,0 +1,324 @@
+/* Top Bar Indicator */
+.devserver-panel-box {
+    spacing: 6px;
+    padding: 0 4px;
+}
+
+.devserver-topbar-chip {
+    spacing: 4px;
+    padding: 0 2px;
+    background-color: transparent;
+}
+
+.devserver-topbar-chip-running,
+.devserver-topbar-chip-paused {
+    background-color: transparent;
+}
+
+.devserver-topbar-icon-running {
+    color: #ffffff;
+}
+
+.devserver-topbar-icon-paused {
+    color: #ffffff;
+    opacity: 0.55;
+}
+
+.devserver-topbar-icon-idle {
+    color: #ffffff;
+    opacity: 0.45;
+}
+
+.devserver-topbar-name {
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.devserver-topbar-idle-text {
+    color: #ffffff;
+    opacity: 0.55;
+}
+
+.devserver-topbar-count {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 0 2px;
+    background-color: transparent;
+    color: #ffffff;
+}
+
+/* Auto Initials Monogram Badge (pure white outline, no background) */
+.devserver-initial-badge {
+    font-family: monospace;
+    font-weight: 700;
+    color: #ffffff;
+    background-color: transparent;
+    border: 1.4px solid #ffffff;
+    border-radius: 4px;
+    text-align: center;
+}
+
+.devserver-initial-topbar {
+    font-size: 9px;
+    padding: 0 3px;
+    min-width: 14px;
+}
+
+.devserver-initial-row {
+    font-size: 9.5px;
+    padding: 1px 3px;
+    min-width: 18px;
+}
+
+/* Dropdown Menu */
+.devserver-header-item {
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+.devserver-header-box {
+    min-width: 285px;
+    spacing: 12px;
+}
+
+.devserver-title {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.devserver-summary {
+    font-size: 11px;
+    opacity: 0.72;
+}
+
+.devserver-icon-btn {
+    padding: 5px;
+    border-radius: 99px;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.devserver-icon-btn:hover {
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
+.devserver-scrollview {
+    max-height: 340px;
+}
+
+.devserver-services-box {
+    spacing: 4px;
+    padding: 4px 10px;
+}
+
+.devserver-empty-label {
+    padding: 12px 6px;
+    text-align: center;
+    opacity: 0.7;
+    font-size: 12px;
+}
+
+.devserver-row {
+    spacing: 8px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.devserver-row:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.devserver-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 99px;
+}
+
+.devserver-dot-running {
+    background-color: #33d17a;
+}
+
+.devserver-dot-paused {
+    background-color: #f6d32d;
+}
+
+.devserver-dot-starting,
+.devserver-dot-stopping {
+    background-color: #62a0ea;
+}
+
+.devserver-dot-stopped,
+.devserver-dot-not-installed {
+    background-color: rgba(255, 255, 255, 0.28);
+}
+
+.devserver-row-icon {
+    margin-right: 2px;
+    color: #ffffff;
+}
+
+.devserver-icon-running {
+    color: #ffffff;
+}
+
+.devserver-icon-paused {
+    color: #ffffff;
+    opacity: 0.65;
+}
+
+.devserver-icon-stopped,
+.devserver-icon-not-installed {
+    color: #ffffff;
+    opacity: 0.45;
+}
+
+.devserver-row-info {
+    spacing: 1px;
+}
+
+.devserver-row-name {
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.devserver-row-status {
+    font-size: 10.5px;
+    opacity: 0.75;
+}
+
+.devserver-text-running {
+    color: #57e389;
+    opacity: 1;
+}
+
+.devserver-text-paused {
+    color: #f8e45c;
+    opacity: 1;
+}
+
+.devserver-text-busy {
+    color: #62a0ea;
+    opacity: 1;
+}
+
+/* Action Buttons: Start / Pause / Stop */
+.devserver-controls {
+    spacing: 4px;
+}
+
+.devserver-action-btn {
+    padding: 5px 7px;
+    border-radius: 7px;
+    background-color: rgba(255, 255, 255, 0.09);
+}
+
+.devserver-btn-start:hover {
+    background-color: rgba(51, 209, 122, 0.35);
+    color: #8ff0a4;
+}
+
+.devserver-btn-pause:hover {
+    background-color: rgba(246, 211, 45, 0.35);
+    color: #f9f06b;
+}
+
+.devserver-btn-paused-active {
+    background-color: rgba(246, 211, 45, 0.35);
+    color: #f9f06b;
+}
+
+.devserver-btn-stop:hover {
+    background-color: rgba(224, 27, 36, 0.38);
+    color: #ff7b63;
+}
+
+.devserver-btn-disabled {
+    opacity: 0.28;
+}
+
+/* Bulk Action Bar */
+.devserver-bulk-item {
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+.devserver-bulk-box {
+    spacing: 6px;
+}
+
+.devserver-pill-content {
+    spacing: 5px;
+}
+
+.devserver-bulk-btn {
+    padding: 5px 8px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 600;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.devserver-bulk-start:hover {
+    background-color: rgba(51, 209, 122, 0.32);
+    color: #8ff0a4;
+}
+
+.devserver-bulk-pause:hover {
+    background-color: rgba(246, 211, 45, 0.32);
+    color: #f9f06b;
+}
+
+.devserver-bulk-stop:hover {
+    background-color: rgba(224, 27, 36, 0.35);
+    color: #ff7b63;
+}
+
+/* Compact Sysmon Footer */
+.devserver-sysmon-item {
+    padding-top: 3px;
+    padding-bottom: 3px;
+}
+
+.devserver-sysmon-label {
+    font-family: monospace;
+    font-size: 11px;
+    opacity: 0.72;
+    text-align: center;
+}
+
+/* Position Switcher */
+.devserver-pos-item {
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+.devserver-pos-box {
+    spacing: 8px;
+}
+
+.devserver-pos-label {
+    font-size: 11.5px;
+    opacity: 0.8;
+}
+
+.devserver-pos-group {
+    spacing: 4px;
+}
+
+.devserver-pos-btn {
+    padding: 4px 10px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 600;
+    background-color: rgba(255, 255, 255, 0.07);
+}
+
+.devserver-pos-btn:hover {
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+.devserver-pos-btn-active {
+    background-color: rgba(53, 132, 228, 0.65);
+    color: #ffffff;
+}
