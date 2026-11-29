@@ -26,7 +26,16 @@ const DISPLAY_MODE_OPTIONS = [
     {id: 'icons-names', label: 'Ikon + Nama Service'},
 ];
 
-export default class CustomSysmonPreferences extends ExtensionPreferences {
+const CUSTOM_CMD_FIELDS = [
+    {key: 'startCmd', title: 'Start Command (contoh: pkexec /opt/lampp/lampp start)'},
+    {key: 'stopCmd', title: 'Stop Command (contoh: pkexec /opt/lampp/lampp stop)'},
+    {key: 'processPattern', title: 'Process Pattern untuk deteksi & Pause (contoh: lampp / artisan serve)'},
+    {key: 'pauseCmd', title: 'Pause Command opsional (kosongkan = SIGSTOP)'},
+    {key: 'resumeCmd', title: 'Resume Command opsional (kosongkan = SIGCONT)'},
+    {key: 'statusCmd', title: 'Status Command opsional (exit 0 = running)'},
+];
+
+export default class DevDeckPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
         window.set_default_size(640, 620);
@@ -35,110 +44,96 @@ export default class CustomSysmonPreferences extends ExtensionPreferences {
         this._buildServicesPage(window, settings);
     }
 
+    _bindCombo(window, settings, key, options, title, subtitle) {
+        const row = new Adw.ComboRow({
+            title,
+            subtitle,
+            model: Gtk.StringList.new(options.map(o => o.label)),
+        });
+        const sync = () => {
+            const idx = Math.max(0, options.findIndex(o => o.id === settings.get_string(key)));
+            if (row.selected !== idx)
+                row.selected = idx;
+        };
+        sync();
+        row.connect('notify::selected', () => {
+            const opt = options[row.selected];
+            if (opt && settings.get_string(key) !== opt.id)
+                settings.set_string(key, opt.id);
+        });
+        const sig = settings.connect(`changed::${key}`, sync);
+        window.connect('close-request', () => {
+            settings.disconnect(sig);
+            return false;
+        });
+        return row;
+    }
+
+    _bindSpin(settings, key, title, subtitle, lower, upper) {
+        const row = new Adw.SpinRow({
+            title,
+            subtitle,
+            adjustment: new Gtk.Adjustment({
+                lower,
+                upper,
+                step_increment: 1,
+                value: settings.get_int(key),
+            }),
+        });
+        settings.bind(key, row, 'value', Gio.SettingsBindFlags.DEFAULT);
+        return row;
+    }
+
+    _bindSwitch(settings, key, title, subtitle) {
+        const row = new Adw.SwitchRow({title, subtitle});
+        settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+        return row;
+    }
+
     _buildAppearancePage(window, settings) {
         const page = new Adw.PreferencesPage({
             title: 'Tampilan & Posisi',
             icon_name: 'preferences-desktop-display-symbolic',
         });
 
-        // Position Group
         const posGroup = new Adw.PreferencesGroup({
             title: 'Posisi di Top Bar',
             description: 'Pindahkan indikator ke sisi kiri, tengah, atau kanan panel atas GNOME.',
         });
-
-        const posRow = new Adw.ComboRow({
-            title: 'Posisi Top Bar',
-            subtitle: 'Perubahan langsung diterapkan tanpa restart GNOME',
-            model: Gtk.StringList.new(POSITION_OPTIONS.map(o => o.label)),
-        });
-        const syncPosRow = () => {
-            const cur = settings.get_string('panel-position');
-            const idx = Math.max(0, POSITION_OPTIONS.findIndex(o => o.id === cur));
-            if (posRow.selected !== idx)
-                posRow.selected = idx;
-        };
-        syncPosRow();
-        posRow.connect('notify::selected', () => {
-            const opt = POSITION_OPTIONS[posRow.selected];
-            if (opt && settings.get_string('panel-position') !== opt.id)
-                settings.set_string('panel-position', opt.id);
-        });
-        const posSig = settings.connect('changed::panel-position', syncPosRow);
-        window.connect('close-request', () => {
-            settings.disconnect(posSig);
-            return false;
-        });
-        posGroup.add(posRow);
-
-        const indexRow = new Adw.SpinRow({
-            title: 'Urutan Posisi (Index)',
-            subtitle: '0 menempatkan di urutan paling awal pada area yang dipilih',
-            adjustment: new Gtk.Adjustment({
-                lower: 0,
-                upper: 20,
-                step_increment: 1,
-                value: settings.get_int('panel-index'),
-            }),
-        });
-        settings.bind('panel-index', indexRow, 'value', Gio.SettingsBindFlags.DEFAULT);
-        posGroup.add(indexRow);
-
+        posGroup.add(this._bindCombo(
+            window, settings, 'panel-position', POSITION_OPTIONS,
+            'Posisi Top Bar', 'Perubahan langsung diterapkan tanpa restart GNOME'
+        ));
+        posGroup.add(this._bindSpin(
+            settings, 'panel-index',
+            'Urutan Posisi (Index)', '0 menempatkan di urutan paling awal pada area yang dipilih', 0, 20
+        ));
         page.add(posGroup);
 
-        // Display Group
         const displayGroup = new Adw.PreferencesGroup({
             title: 'Tampilan Indikator & Menu',
             description: 'Atur bagaimana software yang sedang berjalan ditampilkan di top bar dan dropdown.',
         });
-
-        const modeRow = new Adw.ComboRow({
-            title: 'Gaya Top Bar',
-            subtitle: 'Pilih format tampilan ikon software aktif di top bar',
-            model: Gtk.StringList.new(DISPLAY_MODE_OPTIONS.map(o => o.label)),
-        });
-        const curMode = settings.get_string('topbar-display-mode');
-        modeRow.selected = Math.max(0, DISPLAY_MODE_OPTIONS.findIndex(o => o.id === curMode));
-        modeRow.connect('notify::selected', () => {
-            const opt = DISPLAY_MODE_OPTIONS[modeRow.selected];
-            if (opt)
-                settings.set_string('topbar-display-mode', opt.id);
-        });
-        displayGroup.add(modeRow);
-
-        const showPausedRow = new Adw.SwitchRow({
-            title: 'Tampilkan Service Pause di Top Bar',
-            subtitle: 'Menampilkan ikon putih redup untuk server yang sedang di-pause',
-        });
-        settings.bind('show-paused-in-topbar', showPausedRow, 'active', Gio.SettingsBindFlags.DEFAULT);
-        displayGroup.add(showPausedRow);
-
-        const hideUninstalledRow = new Adw.SwitchRow({
-            title: 'Sembunyikan Service Tidak Terpasang',
-            subtitle: 'Otomatis menyembunyikan service systemd yang belum terinstall di sistem',
-        });
-        settings.bind('hide-uninstalled', hideUninstalledRow, 'active', Gio.SettingsBindFlags.DEFAULT);
-        displayGroup.add(hideUninstalledRow);
-
-        const sysmonFooterRow = new Adw.SwitchRow({
-            title: 'Tampilkan Ringkasan CPU & RAM',
-            subtitle: 'Menampilkan penggunaan CPU dan RAM ringkas di bagian bawah dropdown',
-        });
-        settings.bind('show-sysmon-footer', sysmonFooterRow, 'active', Gio.SettingsBindFlags.DEFAULT);
-        displayGroup.add(sysmonFooterRow);
-
-        const intervalRow = new Adw.SpinRow({
-            title: 'Interval Refresh (detik)',
-            subtitle: 'Seberapa sering status server diperiksa secara otomatis',
-            adjustment: new Gtk.Adjustment({
-                lower: 2,
-                upper: 60,
-                step_increment: 1,
-                value: settings.get_int('refresh-interval'),
-            }),
-        });
-        settings.bind('refresh-interval', intervalRow, 'value', Gio.SettingsBindFlags.DEFAULT);
-        displayGroup.add(intervalRow);
+        displayGroup.add(this._bindCombo(
+            window, settings, 'topbar-display-mode', DISPLAY_MODE_OPTIONS,
+            'Gaya Top Bar', 'Pilih format tampilan ikon software aktif di top bar'
+        ));
+        displayGroup.add(this._bindSwitch(
+            settings, 'show-paused-in-topbar',
+            'Tampilkan Service Pause di Top Bar', 'Menampilkan ikon putih redup untuk server yang sedang di-pause'
+        ));
+        displayGroup.add(this._bindSwitch(
+            settings, 'hide-uninstalled',
+            'Sembunyikan Service Tidak Terpasang', 'Otomatis menyembunyikan service systemd yang belum terinstall di sistem'
+        ));
+        displayGroup.add(this._bindSwitch(
+            settings, 'show-sysmon-footer',
+            'Tampilkan Ringkasan CPU & RAM', 'Menampilkan penggunaan CPU dan RAM ringkas di bagian bawah dropdown'
+        ));
+        displayGroup.add(this._bindSpin(
+            settings, 'refresh-interval',
+            'Interval Refresh (detik)', 'Seberapa sering status server diperiksa secara otomatis', 2, 60
+        ));
 
         page.add(displayGroup);
         window.add(page);
@@ -150,7 +145,6 @@ export default class CustomSysmonPreferences extends ExtensionPreferences {
             icon_name: 'network-server-symbolic',
         });
 
-        // Quick action bar group
         const actionsGroup = new Adw.PreferencesGroup({
             title: 'Kelola Service Development',
             description: 'Tambahkan Apache, MySQL, PostgreSQL, Docker, container, atau perintah dev custom lainnya.',
@@ -162,35 +156,49 @@ export default class CustomSysmonPreferences extends ExtensionPreferences {
             margin_top: 4,
             margin_bottom: 4,
         });
-
-        const addBtn = new Gtk.Button({
-            label: 'Tambah Service',
-            css_classes: ['suggested-action'],
-            hexpand: true,
-        });
-
-        const detectBtn = new Gtk.Button({
-            label: 'Deteksi Otomatis',
-            hexpand: true,
-        });
-
-        const resetBtn = new Gtk.Button({
-            label: 'Reset Default',
-        });
-
+        const addBtn = new Gtk.Button({label: 'Tambah Service', css_classes: ['suggested-action'], hexpand: true});
+        const detectBtn = new Gtk.Button({label: 'Deteksi Otomatis', hexpand: true});
+        const resetBtn = new Gtk.Button({label: 'Reset Default'});
         btnBox.append(addBtn);
         btnBox.append(detectBtn);
         btnBox.append(resetBtn);
         actionsGroup.add(btnBox);
         page.add(actionsGroup);
 
-        // Dynamic service list group
-        const listGroup = new Adw.PreferencesGroup({
-            title: 'Server & Software Terdaftar',
-        });
+        const listGroup = new Adw.PreferencesGroup({title: 'Server & Software Terdaftar'});
         page.add(listGroup);
 
         let renderedRows = [];
+
+        const mutateServices = (mutator, rerender = true) => {
+            const list = loadServices(settings);
+            if (mutator(list) !== false) {
+                saveServices(settings, list);
+                if (rerender)
+                    renderList();
+            }
+        };
+
+        const moveService = (id, delta) => mutateServices(list => {
+            const idx = list.findIndex(s => s.id === id);
+            const target = idx + delta;
+            if (idx === -1 || target < 0 || target >= list.length)
+                return false;
+            [list[idx], list[target]] = [list[target], list[idx]];
+            return true;
+        });
+
+        const iconButton = (iconName, tooltip, onClick, {sensitive = true, destructive = false} = {}) => {
+            const btn = new Gtk.Button({
+                icon_name: iconName,
+                valign: Gtk.Align.CENTER,
+                css_classes: destructive ? ['flat', 'destructive-action'] : ['flat'],
+                tooltip_text: tooltip,
+                sensitive,
+            });
+            btn.connect('clicked', onClick);
+            return btn;
+        };
 
         const renderList = () => {
             for (const row of renderedRows)
@@ -209,97 +217,48 @@ export default class CustomSysmonPreferences extends ExtensionPreferences {
             }
 
             services.forEach((svc, idx) => {
-                const typeInfo = SERVICE_TYPES.find(t => t.id === svc.type);
+                const typeLabel = SERVICE_TYPES.find(t => t.id === svc.type)?.label || svc.type;
                 const targetLabel = svc.type === 'custom'
                     ? (svc.startCmd || svc.processPattern || 'Custom')
                     : svc.target;
 
                 const row = new Adw.ActionRow({
                     title: svc.name,
-                    subtitle: `${typeInfo ? typeInfo.label : svc.type} · ${targetLabel}`,
+                    subtitle: `${typeLabel} · ${targetLabel}`,
                 });
+                row.add_prefix(this._createPrefIconWidget(svc));
 
-                const iconWidget = this._createPrefIconWidget(svc);
-                row.add_prefix(iconWidget);
-
-                const toggle = new Gtk.Switch({
-                    active: svc.enabled,
-                    valign: Gtk.Align.CENTER,
-                });
+                const toggle = new Gtk.Switch({active: svc.enabled, valign: Gtk.Align.CENTER});
                 toggle.connect('state-set', (_sw, state) => {
-                    const updated = loadServices(settings);
-                    if (updated[idx]) {
-                        updated[idx].enabled = state;
-                        saveServices(settings, updated);
-                    }
+                    mutateServices(list => {
+                        const target = list.find(s => s.id === svc.id);
+                        if (!target)
+                            return false;
+                        target.enabled = state;
+                        return true;
+                    }, false);
                     return false;
                 });
 
-                const upBtn = new Gtk.Button({
-                    icon_name: 'go-up-symbolic',
-                    valign: Gtk.Align.CENTER,
-                    css_classes: ['flat'],
-                    tooltip_text: 'Geser ke atas',
-                    sensitive: idx > 0,
-                });
-                upBtn.connect('clicked', () => {
-                    const updated = loadServices(settings);
-                    if (idx > 0) {
-                        [updated[idx - 1], updated[idx]] = [updated[idx], updated[idx - 1]];
-                        saveServices(settings, updated);
-                        renderList();
-                    }
-                });
-
-                const downBtn = new Gtk.Button({
-                    icon_name: 'go-down-symbolic',
-                    valign: Gtk.Align.CENTER,
-                    css_classes: ['flat'],
-                    tooltip_text: 'Geser ke bawah',
-                    sensitive: idx < services.length - 1,
-                });
-                downBtn.connect('clicked', () => {
-                    const updated = loadServices(settings);
-                    if (idx < updated.length - 1) {
-                        [updated[idx + 1], updated[idx]] = [updated[idx], updated[idx + 1]];
-                        saveServices(settings, updated);
-                        renderList();
-                    }
-                });
-
-                const editBtn = new Gtk.Button({
-                    icon_name: 'document-edit-symbolic',
-                    valign: Gtk.Align.CENTER,
-                    css_classes: ['flat'],
-                    tooltip_text: 'Edit service',
-                });
-                editBtn.connect('clicked', () => {
-                    this._openServiceEditor(window, svc, edited => {
-                        const updated = loadServices(settings);
-                        updated[idx] = edited;
-                        saveServices(settings, updated);
-                        renderList();
-                    });
-                });
-
-                const delBtn = new Gtk.Button({
-                    icon_name: 'user-trash-symbolic',
-                    valign: Gtk.Align.CENTER,
-                    css_classes: ['flat', 'destructive-action'],
-                    tooltip_text: 'Hapus service',
-                });
-                delBtn.connect('clicked', () => {
-                    const updated = loadServices(settings);
-                    updated.splice(idx, 1);
-                    saveServices(settings, updated);
-                    renderList();
-                });
-
                 row.add_suffix(toggle);
-                row.add_suffix(upBtn);
-                row.add_suffix(downBtn);
-                row.add_suffix(editBtn);
-                row.add_suffix(delBtn);
+                row.add_suffix(iconButton('go-up-symbolic', 'Geser ke atas', () => moveService(svc.id, -1), {sensitive: idx > 0}));
+                row.add_suffix(iconButton('go-down-symbolic', 'Geser ke bawah', () => moveService(svc.id, 1), {sensitive: idx < services.length - 1}));
+                row.add_suffix(iconButton('document-edit-symbolic', 'Edit service', () => {
+                    this._openServiceEditor(window, svc, edited => mutateServices(list => {
+                        const pos = list.findIndex(s => s.id === svc.id);
+                        if (pos === -1)
+                            return false;
+                        list[pos] = edited;
+                        return true;
+                    }));
+                }));
+                row.add_suffix(iconButton('user-trash-symbolic', 'Hapus service', () => mutateServices(list => {
+                    const pos = list.findIndex(s => s.id === svc.id);
+                    if (pos === -1)
+                        return false;
+                    list.splice(pos, 1);
+                    return true;
+                }), {destructive: true}));
 
                 listGroup.add(row);
                 renderedRows.push(row);
@@ -308,10 +267,7 @@ export default class CustomSysmonPreferences extends ExtensionPreferences {
 
         addBtn.connect('clicked', () => {
             this._openServiceEditor(window, null, created => {
-                const updated = loadServices(settings);
-                updated.push(created);
-                saveServices(settings, updated);
-                renderList();
+                mutateServices(list => list.push(created));
                 window.add_toast(new Adw.Toast({title: `Service "${created.name}" ditambahkan`}));
             });
         });
@@ -360,21 +316,18 @@ export default class CustomSysmonPreferences extends ExtensionPreferences {
     }
 
     _openServiceEditor(parentWindow, existingService, onSave) {
-        const isEdit = Boolean(existingService);
-        const initial = existingService
-            ? normalizeService(existingService)
-            : normalizeService({
-                id: `svc-${Date.now()}`,
-                name: '',
-                type: 'systemd',
-                target: '',
-                icon: 'initials',
-                customIcon: '',
-                enabled: true,
-            });
+        const initial = normalizeService(existingService || {
+            id: `svc-${Date.now()}`,
+            name: '',
+            type: 'systemd',
+            target: '',
+            icon: 'initials',
+            customIcon: '',
+            enabled: true,
+        });
 
         const dialog = new Adw.Window({
-            title: isEdit ? `Edit ${initial.name}` : 'Tambah Service Baru',
+            title: existingService ? `Edit ${initial.name}` : 'Tambah Service Baru',
             transient_for: parentWindow,
             modal: true,
             default_width: 500,
@@ -382,30 +335,22 @@ export default class CustomSysmonPreferences extends ExtensionPreferences {
         });
 
         const toolbarView = new Adw.ToolbarView();
-        const headerBar = new Adw.HeaderBar({
-            show_end_title_buttons: false,
-            show_start_title_buttons: false,
-        });
+        const headerBar = new Adw.HeaderBar({show_end_title_buttons: false, show_start_title_buttons: false});
 
         const cancelBtn = new Gtk.Button({label: 'Batal'});
         cancelBtn.connect('clicked', () => dialog.close());
         headerBar.pack_start(cancelBtn);
 
-        const saveBtn = new Gtk.Button({
-            label: 'Simpan',
-            css_classes: ['suggested-action'],
-        });
+        const saveBtn = new Gtk.Button({label: 'Simpan', css_classes: ['suggested-action']});
         headerBar.pack_end(saveBtn);
         toolbarView.add_top_bar(headerBar);
 
         const contentPage = new Adw.PreferencesPage();
-        const mainGroup = new Adw.PreferencesGroup({
-            title: 'Informasi Service',
-        });
+        const mainGroup = new Adw.PreferencesGroup({title: 'Informasi Service'});
 
         const nameRow = new Adw.EntryRow({
             title: 'Nama Tampilan (contoh: Apache, Ollama, Mailpit)',
-            text: initial.name,
+            text: existingService ? initial.name : '',
         });
         mainGroup.add(nameRow);
 
@@ -421,11 +366,7 @@ export default class CustomSysmonPreferences extends ExtensionPreferences {
             model: Gtk.StringList.new(ICON_OPTIONS.map(i => i.label)),
         });
         iconRow.selected = Math.max(0, ICON_OPTIONS.findIndex(i => i.id === initial.icon));
-
-        const previewBox = new Gtk.Box({
-            valign: Gtk.Align.CENTER,
-            margin_end: 6,
-        });
+        const previewBox = new Gtk.Box({valign: Gtk.Align.CENTER, margin_end: 6});
         iconRow.add_prefix(previewBox);
         mainGroup.add(iconRow);
 
@@ -440,9 +381,7 @@ export default class CustomSysmonPreferences extends ExtensionPreferences {
             tooltip_text: 'Pilih file ikon (.svg / .png)',
         });
         browseIconBtn.connect('clicked', () => {
-            const fileDialog = new Gtk.FileDialog({
-                title: 'Pilih File Ikon (.svg / .png)',
-            });
+            const fileDialog = new Gtk.FileDialog({title: 'Pilih File Ikon (.svg / .png)'});
             const filter = new Gtk.FileFilter();
             filter.set_name('Gambar Ikon (SVG, PNG)');
             filter.add_pattern('*.svg');
@@ -453,11 +392,10 @@ export default class CustomSysmonPreferences extends ExtensionPreferences {
 
             fileDialog.open(dialog, null, (source, res) => {
                 try {
-                    const file = source.open_finish(res);
-                    const filePath = file?.get_path();
+                    const filePath = source.open_finish(res)?.get_path();
                     if (filePath) {
                         customIconRow.text = filePath;
-                        updatePreview();
+                        updateFormState();
                     }
                 } catch (_e) {
                     // User cancelled file dialog
@@ -472,46 +410,18 @@ export default class CustomSysmonPreferences extends ExtensionPreferences {
             text: initial.target,
         });
         mainGroup.add(targetRow);
-
         contentPage.add(mainGroup);
 
-        // Custom command fields group
         const customGroup = new Adw.PreferencesGroup({
             title: 'Pengaturan Custom Command',
             description: 'Digunakan jika tipe adalah Custom Command (contoh: XAMPP, Laravel, Vite, Ollama).',
         });
-
-        const startCmdRow = new Adw.EntryRow({
-            title: 'Start Command (contoh: pkexec /opt/lampp/lampp start)',
-            text: initial.startCmd,
-        });
-        const stopCmdRow = new Adw.EntryRow({
-            title: 'Stop Command (contoh: pkexec /opt/lampp/lampp stop)',
-            text: initial.stopCmd,
-        });
-        const processPatternRow = new Adw.EntryRow({
-            title: 'Process Pattern untuk deteksi & Pause (contoh: lampp / artisan serve)',
-            text: initial.processPattern,
-        });
-        const pauseCmdRow = new Adw.EntryRow({
-            title: 'Pause Command opsional (kosongkan = SIGSTOP)',
-            text: initial.pauseCmd,
-        });
-        const resumeCmdRow = new Adw.EntryRow({
-            title: 'Resume Command opsional (kosongkan = SIGCONT)',
-            text: initial.resumeCmd,
-        });
-        const statusCmdRow = new Adw.EntryRow({
-            title: 'Status Command opsional (exit 0 = running)',
-            text: initial.statusCmd,
-        });
-
-        customGroup.add(startCmdRow);
-        customGroup.add(stopCmdRow);
-        customGroup.add(processPatternRow);
-        customGroup.add(pauseCmdRow);
-        customGroup.add(resumeCmdRow);
-        customGroup.add(statusCmdRow);
+        const cmdRows = {};
+        for (const field of CUSTOM_CMD_FIELDS) {
+            const row = new Adw.EntryRow({title: field.title, text: initial[field.key]});
+            cmdRows[field.key] = row;
+            customGroup.add(row);
+        }
         contentPage.add(customGroup);
 
         const updatePreview = () => {
@@ -522,78 +432,70 @@ export default class CustomSysmonPreferences extends ExtensionPreferences {
                 child = next;
             }
             const selectedIcon = ICON_OPTIONS[iconRow.selected]?.id || 'initials';
-            const previewWidget = this._createPrefIconWidget({
+            previewBox.append(this._createPrefIconWidget({
                 name: nameRow.text.trim() || 'App',
                 icon: selectedIcon,
                 customIcon: customIconRow.text.trim(),
-            });
-            previewBox.append(previewWidget);
+            }));
         };
 
-        const updateIconFields = () => {
+        const updateFormState = () => {
+            const selectedType = SERVICE_TYPES[typeRow.selected]?.id || 'systemd';
             const selectedIcon = ICON_OPTIONS[iconRow.selected]?.id || 'initials';
+            const isCustom = selectedType === 'custom';
             const isFile = selectedIcon === 'custom-file';
             const isSystem = selectedIcon === 'system-icon';
+
+            targetRow.visible = !isCustom;
+            customGroup.visible = isCustom;
+            targetRow.title = selectedType === 'docker-container'
+                ? 'Nama Docker Container (contoh: mysql-dev)'
+                : 'Nama Unit Systemd (contoh: mysql.service)';
+
             customIconRow.visible = isFile || isSystem;
             browseIconBtn.visible = isFile;
             if (isFile)
                 customIconRow.title = 'Path File Ikon (.svg / .png)';
             else if (isSystem)
                 customIconRow.title = 'Nama Ikon Sistem (contoh: utilities-terminal-symbolic)';
+
+            const hasName = nameRow.text.trim().length > 0;
+            const hasTarget = isCustom
+                ? Boolean(cmdRows.startCmd.text.trim() || cmdRows.processPattern.text.trim())
+                : targetRow.text.trim().length > 0;
+            saveBtn.sensitive = hasName && hasTarget;
+
             updatePreview();
         };
 
-        const updateFieldVisibility = () => {
-            const selectedType = SERVICE_TYPES[typeRow.selected]?.id || 'systemd';
-            const isCustom = selectedType === 'custom';
-            targetRow.visible = !isCustom;
-            customGroup.visible = isCustom;
-
-            if (selectedType === 'systemd' || selectedType === 'systemd-user')
-                targetRow.title = 'Nama Unit Systemd (contoh: mysql.service)';
-            else if (selectedType === 'docker-container')
-                targetRow.title = 'Nama Docker Container (contoh: mysql-dev)';
-        };
-
-        updateFieldVisibility();
-        updateIconFields();
-        typeRow.connect('notify::selected', updateFieldVisibility);
-        iconRow.connect('notify::selected', updateIconFields);
-        nameRow.connect('changed', updatePreview);
-        customIconRow.connect('changed', updatePreview);
+        updateFormState();
+        typeRow.connect('notify::selected', updateFormState);
+        iconRow.connect('notify::selected', updateFormState);
+        nameRow.connect('changed', updateFormState);
+        targetRow.connect('changed', updateFormState);
+        customIconRow.connect('changed', updateFormState);
+        cmdRows.startCmd.connect('changed', updateFormState);
+        cmdRows.processPattern.connect('changed', updateFormState);
 
         saveBtn.connect('clicked', () => {
             const selectedType = SERVICE_TYPES[typeRow.selected]?.id || 'systemd';
             const selectedIcon = ICON_OPTIONS[iconRow.selected]?.id || 'initials';
-            const name = nameRow.text.trim();
-            const target = targetRow.text.trim();
 
-            if (!name)
-                return;
-            if (selectedType !== 'custom' && !target)
-                return;
-            if (selectedType === 'custom' && !startCmdRow.text.trim() && !processPatternRow.text.trim())
-                return;
-
-            const result = normalizeService({
+            const payload = {
                 id: initial.id,
-                name,
+                name: nameRow.text.trim(),
                 type: selectedType,
-                target,
+                target: targetRow.text.trim(),
                 icon: selectedIcon,
                 customIcon: (selectedIcon === 'custom-file' || selectedIcon === 'system-icon')
                     ? customIconRow.text.trim()
                     : '',
                 enabled: initial.enabled,
-                startCmd: startCmdRow.text.trim(),
-                stopCmd: stopCmdRow.text.trim(),
-                pauseCmd: pauseCmdRow.text.trim(),
-                resumeCmd: resumeCmdRow.text.trim(),
-                statusCmd: statusCmdRow.text.trim(),
-                processPattern: processPatternRow.text.trim(),
-            });
+            };
+            for (const field of CUSTOM_CMD_FIELDS)
+                payload[field.key] = cmdRows[field.key].text.trim();
 
-            onSave(result);
+            onSave(normalizeService(payload));
             dialog.close();
         });
 
